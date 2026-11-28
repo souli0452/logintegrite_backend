@@ -72,6 +72,7 @@
     },
     {
       "clientId": "logintegrite-admin-api",
+      "defaultClientScopes": ["web-origins", "acr", "roles", "profile", "basic", "email", "kc-admin-api"],
       "name": "Log Integrite (API admin backend)",
       "enabled": true,
       "publicClient": false,
