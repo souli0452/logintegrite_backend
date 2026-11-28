@@ -1,6 +1,8 @@
 package bf.gov.ascelc.logintegrite_backend.personne.service.impl;
 
+import bf.gov.ascelc.logintegrite_backend.common.exception.FichierInvalideException;
 import bf.gov.ascelc.logintegrite_backend.common.exception.ResourceNotFoundException;
+import bf.gov.ascelc.logintegrite_backend.common.storage.FichierValidator;
 import bf.gov.ascelc.logintegrite_backend.common.storage.StorageService;
 import bf.gov.ascelc.logintegrite_backend.personne.entity.Personne;
 import bf.gov.ascelc.logintegrite_backend.personne.repository.PersonneRepository;
@@ -13,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -22,11 +25,19 @@ public class PersonnePhotoServiceImpl implements PersonnePhotoService {
 
     private final PersonneRepository repository;
     private final StorageService storageService;
+    private final FichierValidator validateur;
+
+    private static final Set<String> TYPES_PHOTO = Set.of("image/jpeg", "image/png");
 
     @Override
     public void deposer(UUID personneId, MultipartFile fichier) {
         Personne personne = trouverOuLever(personneId);
-        String nomStockage = "photo-" + UUID.randomUUID() + extraireExtension(fichier.getOriginalFilename());
+        // Le contenu fait foi : ni le nom ni le type annoncés par le navigateur
+        FichierValidator.FichierValide valide = validateur.valider(fichier);
+        if (!TYPES_PHOTO.contains(valide.typeMime())) {
+            throw new FichierInvalideException("La photo doit etre une image JPEG ou PNG");
+        }
+        String nomStockage = "photo-" + UUID.randomUUID() + "." + valide.extension();
 
         String chemin;
         try {
@@ -35,10 +46,10 @@ public class PersonnePhotoServiceImpl implements PersonnePhotoService {
             throw new UncheckedIOException("Echec du stockage de la photo", e);
         }
 
-        personne.setPhotoNomOriginal(fichier.getOriginalFilename());
+        personne.setPhotoNomOriginal(valide.nomOriginal());
         personne.setPhotoNomStockage(nomStockage);
         personne.setPhotoCheminStockage(chemin);
-        personne.setPhotoTypeMime(fichier.getContentType());
+        personne.setPhotoTypeMime(valide.typeMime());
         repository.save(personne);
     }
 
@@ -70,10 +81,5 @@ public class PersonnePhotoServiceImpl implements PersonnePhotoService {
 
     private Personne trouverOuLever(UUID id) {
         return repository.findById(id).orElseThrow(() -> new ResourceNotFoundException("Personne", id));
-    }
-
-    private String extraireExtension(String nomFichier) {
-        if (nomFichier == null || !nomFichier.contains(".")) return "";
-        return nomFichier.substring(nomFichier.lastIndexOf('.'));
     }
 }

@@ -1,5 +1,6 @@
 package bf.gov.ascelc.logintegrite_backend.securite.service;
 
+import bf.gov.ascelc.logintegrite_backend.common.exception.ConflitException;
 import bf.gov.ascelc.logintegrite_backend.securite.enums.CodeRole;
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -100,7 +101,7 @@ public class KeycloakAdminService {
                 .body(List.class);
 
         if (existants != null && !existants.isEmpty()) {
-            throw new IllegalStateException("Un utilisateur avec cet email existe deja dans Keycloak : " + email);
+            throw new ConflitException("Un utilisateur avec cet email existe deja dans Keycloak : " + email);
         }
 
         // 2. Creer l'utilisateur
@@ -233,6 +234,9 @@ public class KeycloakAdminService {
      */
     @SuppressWarnings("unchecked")
     public List<Map<String, Object>> listerEvenements(String type, int premier, int max) {
+        if (type != null && !type.isBlank() && !List.of("LOGIN", "LOGOUT", "LOGIN_ERROR").contains(type)) {
+            throw new IllegalArgumentException("Type d'evenement inconnu : LOGIN, LOGOUT ou LOGIN_ERROR");
+        }
         List<String> types = (type == null || type.isBlank())
                 ? List.of("LOGIN", "LOGOUT", "LOGIN_ERROR") : List.of(type);
         try {
