@@ -74,7 +74,7 @@ services:
 
   keycloak:
     <<: *durci
-    image: quay.io/keycloak/keycloak:26.4.7
+    image: quay.io/keycloak/keycloak:26.8.2
     container_name: lip-keycloak
     command: start --import-realm
     environment:

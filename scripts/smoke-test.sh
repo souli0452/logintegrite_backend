@@ -59,7 +59,7 @@ if [ -n "$SVC" ]; then verifier "jeton signe par Keycloak mais SANS l'audience d
 else echo "  [IGNORE] KEYCLOAK_ADMIN_CLIENT_SECRET non fourni : test d'audience non execute"; fi
 
 echo "== Autorisations par role"
-verifier "CONSULTANT lit les referentiels" 200 "$(http "$CONSU" GET /referentiels/statuts-judiciaires)"
+verifier "CONSULTANT ne lit pas les referentiels (verification seulement)" 403 "$(http "$CONSU" GET /referentiels/statuts-judiciaires)"
 verifier "CONSULTANT ne peut pas exporter" 403 "$(http "$CONSU" GET /rapports/personnes/excel)"
 verifier "CONSULTANT n'a pas les statistiques" 403 "$(http "$CONSU" GET /statistiques/globales)"
 verifier "CONSULTANT ne peut pas creer de categorie" 403 "$(http "$CONSU" POST /referentiels/categories-infraction '{"libelle":"x"}')"
@@ -90,7 +90,7 @@ verifier "le dossier est consultable" 200 "$(http "$AGENT" GET "/dossiers/$DOSSI
 echo "== Validation du fait"
 verifier "AGENT ne valide pas son propre fait" 403 "$(http "$AGENT" PUT "/faits/$FAIT/valider")"
 verifier "VALIDATEUR valide le fait" 200 "$(http "$VALID" PUT "/faits/$FAIT/valider")"
-verifier "la personne apparait au registre officiel" 200 "$(http "$CONSU" GET "/personnes/recherche?page=0&size=50&statutAncrage=REGISTRE_OFFICIEL")"
+verifier "la personne apparait au registre officiel" 200 "$(http "$AGENT" GET "/personnes/recherche?page=0&size=50&statutAncrage=REGISTRE_OFFICIEL")"
 contient "le registre officiel contient la personne validee" "$TMP/out" "$NOM"
 
 echo "== Statut judiciaire et peine"
