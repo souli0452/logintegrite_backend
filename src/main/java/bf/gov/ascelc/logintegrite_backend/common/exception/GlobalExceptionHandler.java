@@ -10,6 +10,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
+import org.apache.tomcat.util.http.InvalidParameterException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -46,6 +48,17 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler({IllegalArgumentException.class, FichierInvalideException.class})
     public ProblemDetail handleBadRequest(RuntimeException ex) {
         return probleme(HttpStatus.BAD_REQUEST, "Requete invalide", ex.getMessage());
+    }
+
+    @ExceptionHandler(ConflitException.class)
+    public ProblemDetail handleConflit(ConflitException ex) {
+        return probleme(HttpStatus.CONFLICT, "Conflit", ex.getMessage());
+    }
+
+    /** Envoi de fichier ou parametres illisibles : le detail technique n'est pas renvoye. */
+    @ExceptionHandler({MultipartException.class, InvalidParameterException.class})
+    public ProblemDetail handleSaisieMalFormee(Exception ex) {
+        return probleme(HttpStatus.BAD_REQUEST, "Requete invalide", "La demande est mal formee");
     }
 
     @ExceptionHandler(AccessDeniedException.class)

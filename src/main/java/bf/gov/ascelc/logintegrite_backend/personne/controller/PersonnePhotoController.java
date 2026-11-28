@@ -31,7 +31,9 @@ public class PersonnePhotoController {
         Resource fichier = service.recuperer(id);
         String typeMime = service.typeMime(id);
         return ResponseEntity.ok()
-                .contentType(typeMime != null ? MediaType.parseMediaType(typeMime) : MediaType.APPLICATION_OCTET_STREAM)
+                // Photos déposées avant le contrôle : tout ce qui n'est pas une image attendue est servi en binaire
+                .contentType("image/jpeg".equals(typeMime) || "image/png".equals(typeMime)
+                        ? MediaType.parseMediaType(typeMime) : MediaType.APPLICATION_OCTET_STREAM)
                 .body(fichier);
     }
 

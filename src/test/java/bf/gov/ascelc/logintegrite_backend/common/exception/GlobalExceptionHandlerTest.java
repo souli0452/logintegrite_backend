@@ -45,4 +45,29 @@ class GlobalExceptionHandlerTest {
         assertThat(pd.getDetail()).doesNotContain("secret").doesNotContain("jdbc");
         assertThat(pd.getProperties()).containsKey("reference");
     }
+
+    // Saisies mal formées relevées par le scan : ce sont des erreurs du demandeur, pas du serveur
+    @Test
+    void envoiMultipartMalFormeDonne400() {
+        ProblemDetail pd = handler.handleSaisieMalFormee(new org.springframework.web.multipart.MultipartException("boundary interne"));
+
+        assertThat(pd.getStatus()).isEqualTo(400);
+        assertThat(pd.getDetail()).doesNotContain("boundary");
+    }
+
+    @Test
+    void parametreIllisibleDonne400() {
+        ProblemDetail pd = handler.handleSaisieMalFormee(
+                new org.apache.tomcat.util.http.InvalidParameterException("Invalid chunk"));
+
+        assertThat(pd.getStatus()).isEqualTo(400);
+    }
+
+    @Test
+    void doublonDonne409AvecLeMotif() {
+        ProblemDetail pd = handler.handleConflit(new ConflitException("Un utilisateur avec cet email existe deja"));
+
+        assertThat(pd.getStatus()).isEqualTo(409);
+        assertThat(pd.getDetail()).contains("existe deja");
+    }
 }
