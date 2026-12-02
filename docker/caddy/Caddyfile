@@ -16,9 +16,18 @@
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
 		Cross-Origin-Resource-Policy "same-origin"
+		# Isolation des pages : toutes les ressources viennent du meme nom de domaine.
+		Cross-Origin-Embedder-Policy "require-corp"
+		Cross-Origin-Opener-Policy "same-origin"
 		-Server
 	}
 	encode zstd gzip
+
+	# TRACE n'a aucun usage ici : refuse avant tout, sans passer par Keycloak ni le serveur.
+	@trace method TRACE
+	handle @trace {
+		respond "Methode refusee" 405
+	}
 
 	handle /auth/* {
 		# Console d'administration Keycloak et realm master : reseau autorise uniquement.
@@ -29,6 +38,10 @@
 		}
 		respond @console_interdite "Acces refuse" 403
 
+		header {
+			# Pages techniques de Keycloak (iframe de session) : chargees uniquement par l'application, meme origine.
+			?X-Frame-Options "SAMEORIGIN"
+		}
 		reverse_proxy keycloak:8080
 	}
 
